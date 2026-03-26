@@ -280,7 +280,6 @@ def handle_manage_users():
 def handle_system_admin():
     while True:
         c = system_admin_menu()
-        # If the sysadmin chose to logout to login prompt, return True to signal logout
         if c in ['L', 'l']:
             return True
         if c in ['1', 'R', 'r']:
@@ -297,7 +296,6 @@ def handle_system_admin():
             data['email'] = input_nonempty("Email: ")
             data['mobile_phone'] = input_nonempty("Mobile phone (8 digits): ")
             data['driving_license_number'] = input_nonempty("Driving license number: ")
-            # pass through existing validation in traveler.register_traveller
             try:
                 trav = register_traveller(data, 'System Administrator')
                 ok = add_traveller(trav.to_dict())
@@ -309,7 +307,6 @@ def handle_system_admin():
                 print(f"Validation or save error: {e}")
             input("Press Enter to continue...")
         elif c in ['2', 'L', 'l']:
-            # Traveller management (list/search/update/delete)
             while True:
                 s = input("Enter search term to filter travellers by first/last/city (or press Enter to list all): ").strip()
                 travs = list_travellers(s if s else None)
@@ -404,7 +401,6 @@ def handle_system_admin():
 def handle_service_engineer(current_user=None):
     while True:
         c = service_engineer_menu()
-        # If the service engineer chose Logout, return True to signal logout
         if c in ['L', 'l']:
             return True
         if c in ['1', 'V', 'v']:
@@ -451,7 +447,6 @@ def handle_service_engineer(current_user=None):
                 print("No changes provided.")
                 input("Press Enter to continue...")
                 continue
-            # call DB update helper
             from db import update_scooter_fields
             ok = update_scooter_fields(serial, fields)
             print("Updated." if ok else "Scooter not found or update failed.")
@@ -464,7 +459,6 @@ def handle_service_engineer(current_user=None):
             print("Issue reported. Thank you.")
             input("Press Enter to continue...")
         elif c in ['4', 'P', 'p']:
-            # change own password — enforce that the username matches the logged-in user
             username = input_nonempty("Enter your username (must match your logged-in account): ")
             if current_user and username != current_user:
                 print("Error: Service Engineers can only change their own password.")
@@ -487,9 +481,7 @@ def handle_service_engineer(current_user=None):
 
 
 def main():
-    # initialize DB
     init_db()
-    # login flow
     current_user = None
     current_role = None
     while True:
@@ -503,7 +495,6 @@ def main():
         if role:
             current_user = username
             current_role = role
-            # notify unread suspicious activities to admins
             print(f'Logged in as {current_user} ({current_role})')
             if current_role in ['SystemAdministrator', 'SuperAdministrator']:
                 unread = get_unread_suspicious_count()
@@ -513,19 +504,15 @@ def main():
         else:
             print('Authentication failed. Try again or press Ctrl+C to quit.')
 
-    # If someone logged in, automatically enter their role session.
-    # Loop: after a user finishes (chooses Back/Logout), return to login prompt.
     while True:
         if current_user and current_role:
             print(f"Entering session for {current_user} ({current_role})")
             if current_role == 'SuperAdministrator':
-                # Super Admin can perform all admin functions
                 while True:
                     sa_choice = super_admin_menu()
                     if sa_choice in ['1', 'M', 'm']:
                         handle_manage_users()
                     elif sa_choice in ['2']:
-                        # Backups and restore tokens
                         print("--- Backups & Restore Tokens ---")
                         print("1 - Create backup (enter '1')")
                         print("2 - List backups (enter '2')")
@@ -579,33 +566,27 @@ def main():
                             print("Revoked." if ok else "Token not found.")
                             input("Press Enter to continue...")
                         elif choice in ['L', 'l']:
-                            # logout
                             current_user = None
                             current_role = None
                             break
                         else:
                             print("Invalid choice.")
                     elif sa_choice in ['L', 'l']:
-                        # explicit logout from super admin menu
                         current_user = None
                         current_role = None
                         break
                     elif sa_choice in ['B', 'b']:
-                        # back to main (logout)
                         current_user = None
                         current_role = None
                         break
                     else:
                         print("Invalid choice. Please try again.")
             elif current_role == 'System Administrator':
-                # System Administrator session
                 did_logout = handle_system_admin()
-                # If handler returned True it means the user selected Logout
                 if did_logout:
                     current_user = None
                     current_role = None
                 else:
-                    # returned normally (e.g., Back pressed), also logout back to login
                     current_user = None
                     current_role = None
             elif current_role == 'Service Engineer':
@@ -621,8 +602,6 @@ def main():
                 current_user = None
                 current_role = None
         else:
-            # No user logged in -> show login prompt again
-            # re-run top-level login loop
             while True:
                 print('\n--- Please log in ---')
                 username = input("Username (or press Enter to continue as guest): ").strip()
@@ -634,7 +613,6 @@ def main():
                 if role:
                     current_user = username
                     current_role = role
-                    # notify unread suspicious activities to admins
                     print(f'Logged in as {current_user} ({current_role})')
                     if current_role in ['SystemAdministrator', 'SuperAdministrator']:
                         unread = get_unread_suspicious_count()
